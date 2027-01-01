@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALAQ神社 年始おみくじ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    background: linear-gradient(180deg, #1a0f14 0%, #2b1220 40%, #3d1626 100%);
+    min-height: 100vh;
+    color: #f5ead6;
+    padding: 20px 14px 48px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 8px; }
+  .torii { font-size: 44px; line-height: 1; }
+  h1 {
+    font-size: 34px; letter-spacing: .35em; text-indent: .35em;
+    color: #ffd98a; margin: 10px 0 4px;
+    text-shadow: 0 2px 12px rgba(255,150,50,.45);
+  }
+  .sub { font-size: 14px; letter-spacing: .3em; text-indent: .3em; color: #e8c9a0; }
+  .lanterns { text-align:center; font-size: 20px; letter-spacing: 14px; margin: 14px 0 4px; }
+  .card {
+    background: linear-gradient(180deg, #fff8ea, #f7ecd2);
+    color: #3a2418;
+    border: 3px solid #b7332c;
+    border-radius: 14px;
+    padding: 26px 22px;
+    margin-top: 18px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.5), inset 0 0 60px rgba(183,51,44,.06);
+    position: relative;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 7px;
+    border: 1px solid rgba(183,51,44,.45); border-radius: 9px; pointer-events: none;
+  }
+  label { display:block; font-size: 15px; letter-spacing: .2em; margin-bottom: 10px; text-align:center; }
+  input[type=text] {
+    width: 100%; font-size: 18px; padding: 13px 14px;
+    border: 2px solid #b7332c; border-radius: 10px;
+    background: #fffdf6; color: #3a2418; text-align: center;
+    font-family: inherit;
+  }
+  input[type=text]:focus { outline: 3px solid rgba(255,190,80,.6); }
+  button {
+    font-family: inherit; cursor: pointer; border: none;
+    border-radius: 999px; font-weight: bold;
+  }
+  .draw-btn {
+    display: block; width: 100%; margin-top: 16px;
+    background: linear-gradient(180deg, #d6453d, #a92a24);
+    color: #fff8ea; font-size: 20px; letter-spacing: .25em; text-indent: .25em;
+    padding: 15px 10px;
+    box-shadow: 0 6px 0 #6e1712, 0 12px 24px rgba(0,0,0,.35);
+  }
+  .draw-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #6e1712; }
+  .draw-btn:disabled { opacity: .55; }
+  .note { font-size: 12.5px; text-align: center; margin-top: 12px; color: #7a5a3a; line-height: 1.7; }
+
+  /* みくじ筒 */
+  .stage { text-align: center; padding: 10px 0 2px; display: none; }
+  .stage.show { display: block; }
+  .tube-wrap { position: relative; width: 130px; height: 230px; margin: 0 auto; }
+  .stick {
+    position: absolute; left: 50%; bottom: 118px; width: 26px; height: 150px;
+    margin-left: -13px; z-index: 1;
+    background: linear-gradient(90deg, #d9a960, #f3d193 45%, #d9a960);
+    border: 1px solid #a97c35; border-radius: 6px 6px 3px 3px;
+    transform: translateY(105px);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 8px;
+  }
+  .stick span {
+    writing-mode: vertical-rl; font-size: 17px; font-weight: bold;
+    color: #7a1d17; letter-spacing: .12em;
+  }
+  .stick.rise { transition: transform 1.1s cubic-bezier(.2,.8,.3,1); transform: translateY(0); }
+  .tube {
+    position: absolute; left: 50%; bottom: 0; width: 118px; height: 150px;
+    margin-left: -59px; z-index: 2;
+    background: linear-gradient(90deg, #8e201b, #c93a32 30%, #e0554b 50%, #c93a32 72%, #8e201b);
+    border-radius: 10px 10px 16px 16px;
+    box-shadow: inset 0 -18px 24px rgba(0,0,0,.35), 0 12px 24px rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tube::before {
+    content: ""; position: absolute; top: -9px; left: 6px; right: 6px; height: 18px;
+    background: radial-gradient(ellipse at center, #4a0f0c 55%, #7a1d17 78%, #a92a24 100%);
+    border-radius: 50%;
+  }
+  .tube .kanji {
+    writing-mode: vertical-rl; font-size: 30px; font-weight: bold;
+    color: #ffe9b8; letter-spacing: .3em; text-shadow: 0 2px 6px rgba(0,0,0,.5);
+    border: 2px solid rgba(255,233,184,.75); padding: 10px 4px; border-radius: 6px;
+  }
+  @keyframes shake {
+    0%,100% { transform: rotate(0deg) translateY(0); }
+    15% { transform: rotate(-7deg) translateY(-6px); }
+    30% { transform: rotate(6deg) translateY(2px); }
+    45% { transform: rotate(-6deg) translateY(-8px); }
+    60% { transform: rotate(7deg) translateY(2px); }
+    75% { transform: rotate(-4deg) translateY(-5px); }
+    90% { transform: rotate(3deg) translateY(0); }
+  }
+  .tube-wrap.shaking { animation: shake .55s ease-in-out 3; }
+  .stage p { margin-top: 14px; letter-spacing: .25em; font-size: 15px; color: #6e4a26; }
+
+  /* おみくじ紙 */
+  .paper { display: none; }
+  .paper.show { display: block; animation: openPaper .9s ease both; transform-origin: top center; }
+  @keyframes openPaper {
+    from { opacity: 0; transform: scaleY(.55) translateY(-14px); }
+    to { opacity: 1; transform: scaleY(1) translateY(0); }
+  }
+  .paper-head { text-align: center; border-bottom: 2px double #b7332c; padding-bottom: 14px; position: relative; }
+  .paper-head .shrine { font-size: 14px; letter-spacing: .5em; text-indent: .5em; color: #8e201b; }
+  .paper-head .num { font-size: 17px; letter-spacing: .3em; margin-top: 6px; }
+  .luck {
+    font-size: 64px; font-weight: bold; letter-spacing: .18em; text-indent: .18em;
+    color: #b7332c; line-height: 1.25; margin-top: 4px;
+    text-shadow: 0 2px 0 rgba(255,210,120,.8);
+  }
+  .luck.bad { color: #4a3a5a; }
+  .who { font-size: 15px; color: #6e4a26; margin-top: 2px; }
+  .seal {
+    position: absolute; right: 2px; top: 34px;
+    width: 58px; height: 58px; border: 3px solid rgba(183,51,44,.85);
+    border-radius: 8px; color: rgba(183,51,44,.9);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: bold; line-height: 1.15;
+    writing-mode: vertical-rl; letter-spacing: .1em;
+    transform: rotate(6deg);
+    background: rgba(183,51,44,.05);
+  }
+  .waka-box {
+    display: flex; justify-content: center; gap: 26px;
+    padding: 20px 6px 16px; border-bottom: 1px solid rgba(183,51,44,.35);
+  }
+  .waka {
+    writing-mode: vertical-rl; font-size: 21px; line-height: 2.1;
+    letter-spacing: .14em; height: 250px; color: #2e1c10;
+  }
+  .waka-yomi { font-size: 12.5px; color: #7a5a3a; text-align: center; margin-top: 10px; line-height: 1.8; }
+  h2 {
+    font-size: 17px; letter-spacing: .35em; text-indent: .35em; text-align: center;
+    color: #8e201b; margin: 20px 0 12px;
+  }
+  .items { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 14px; }
+  @media (max-width: 430px) { .items { grid-template-columns: 1fr; } }
+  .item {
+    background: rgba(255,255,255,.55); border: 1px solid rgba(183,51,44,.3);
+    border-radius: 8px; padding: 9px 11px; font-size: 14px; line-height: 1.65;
+  }
+  .item b { color: #8e201b; letter-spacing: .15em; margin-right: 6px; }
+  .alliance {
+    background: linear-gradient(180deg, #3d1626, #2b1220);
+    color: #f5ead6; border: 2px solid #d9a441; border-radius: 12px;
+    padding: 16px 16px 8px; margin-top: 6px;
+  }
+  .alliance h2 { color: #ffd98a; margin-top: 2px; }
+  .alliance .row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 9px 2px; border-bottom: 1px dashed rgba(255,217,138,.35);
+    font-size: 15px; line-height: 1.6;
+  }
+  .alliance .row:last-child { border-bottom: none; }
+  .alliance .row b { color: #ffd98a; letter-spacing: .12em; white-space: nowrap; }
+  .alliance .row span { text-align: right; }
+  .color-dot {
+    display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,.3); vertical-align: -2px; margin-right: 6px;
+  }
+  .copy-btn {
+    display: block; width: 100%; margin-top: 20px;
+    background: linear-gradient(180deg, #e8b84b, #c9932b);
+    color: #3a2410; font-size: 17px; letter-spacing: .18em; text-indent: .18em;
+    padding: 14px 10px; box-shadow: 0 5px 0 #8a6414, 0 10px 20px rgba(0,0,0,.3);
+  }
+  .copy-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #8a6414; }
+  .toast { text-align: center; font-size: 14px; color: #2e7d32; margin-top: 10px; min-height: 20px; }
+  footer { text-align: center; margin-top: 26px; font-size: 12.5px; color: #c9a87c; line-height: 1.9; letter-spacing: .1em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="torii">⛩️</div>
+    <h1>ALAQ神社</h1>
+    <div class="sub">年 始 お み く じ</div>
+    <div class="lanterns">🏮🏮🏮</div>
+  </header>
+
+  <div class="card" id="entryCard">
+    <label for="nameInput">ゲーム内名前を入れてください</label>
+    <input type="text" id="nameInput" placeholder="お名前（ゲーム内名前）" maxlength="30" autocomplete="off">
+    <button class="draw-btn" id="drawBtn">おみくじを引く</button>
+    <p class="note">同じ名前では何度開いても同じ結果になります。<br>引き直しはできません。一年の運勢を占いましょう。</p>
+    <div class="stage" id="stage">
+      <div class="tube-wrap" id="tubeWrap">
+        <div class="stick" id="stick"><span id="stickNum"></span></div>
+        <div class="tube"><div class="kanji">御神籤</div></div>
+      </div>
+      <p id="stageText">カラカラカラ…</p>
+    </div>
+  </div>
+
+  <div class="card paper" id="paper">
+    <div class="paper-head">
+      <div class="seal">ALAQ神社</div>
+      <div class="shrine">連 盟 神 社</div>
+      <div class="num" id="paperNum"></div>
+      <div class="luck" id="paperLuck"></div>
+      <div class="who" id="paperWho"></div>
+    </div>
+    <div class="waka-box"><div class="waka" id="waka"></div></div>
+    <p class="waka-yomi" id="wakaYomi"></p>
+
+    <h2>運 勢</h2>
+    <div class="items" id="items"></div>
+
+    <div class="alliance">
+      <h2>連 盟 の 占 い</h2>
+      <div id="allianceRows"></div>
+    </div>
+
+    <button class="copy-btn" id="copyBtn">結果をコピーする</button>
+    <p class="toast" id="toast"></p>
+    <p class="note">コピーした結果を連盟チャットに貼ると、みんなで見比べられます。</p>
+  </div>
+
+  <footer>ALAQ神社 年始おみくじ<br>今年も連盟のみんなに幸多からんことを</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- 決定的乱数（名前から常に同じ結果） ---------- */
+function hashName(str) {
+  var h = 2166136261 >>> 0;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+function makeRng(seed) {
+  var s = (seed ^ 0x9e3779b9) >>> 0;
+  if (s === 0) s = 0x1234567;
+  return function () {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+
+/* ---------- 吉凶（割合: 大吉18 吉30 中吉13 小吉13 末吉8 凶14 大凶4） ---------- */
+var LUCKS = [
+  { name: "大吉", weight: 18, tier: "good" },
+  { name: "吉",   weight: 30, tier: "good" },
+  { name: "中吉", weight: 13, tier: "good" },
+  { name: "小吉", weight: 13, tier: "mid" },
+  { name: "末吉", weight: 8,  tier: "mid" },
+  { name: "凶",   weight: 14, tier: "bad" },
+  { name: "大凶", weight: 4,  tier: "bad" }
+];
+
+/* ---------- 和歌（五七五七七・吉凶ごと） ---------- */
+var WAKA = {
+  "大吉": [
+    { text: "初日の出　照らす山影　金の波　千里の道も　笑みて進まん", yomi: "初日の出が山を照らし、金の波が広がる一年。遠い道のりも笑顔で進めるでしょう。" },
+    { text: "春風に　桜の花の　舞い上がり　願いは天に　届く年なり", yomi: "春風に桜が舞い上がるように、願いが天まで届く年です。" },
+    { text: "大空に　鶴の羽ばたき　高く舞い　幸いの雲　我が身を包む", yomi: "大空を鶴が高く舞い、幸いの雲があなたを包む一年です。" }
+  ],
+  "吉": [
+    { text: "朝露に　光る若葉の　青々と　伸びゆく力　身に満ちる年", yomi: "朝露に光る若葉のように、伸びゆく力が身に満ちる年です。" },
+    { text: "清流の　水面に映る　月の影　心澄みてぞ　道は開ける", yomi: "清流に映る月のように心が澄めば、道は開けていきます。" },
+    { text: "野の花の　香りに誘われ　蝶の舞う　穏やかな日々　重なる年なり", yomi: "野の花に蝶が舞うように、穏やかな日々が重なる年です。" }
+  ],
+  "中吉": [
+    { text: "山道を　登る足取り　確かなら　頂の景色　やがて見ゆらん", yomi: "山道を確かな足取りで登れば、やがて頂の景色が見えるでしょう。" },
+    { text: "小川の水　石を穿つは　絶えぬ流れ　努力の先に　実りありけり", yomi: "小川の水が石を穿つように、絶えぬ努力の先に実りがあります。" },
+    { text: "夕焼けに　帰る鳥らの　声聞こえ　家路の灯り　暖かき年", yomi: "夕焼けに帰る鳥の声。家路の灯りが暖かい一年です。" }
+  ],
+  "小吉": [
+    { text: "春雨の　しとしと降りて　土潤う　小さな芽吹き　大切にせよ", yomi: "春雨が土を潤すように、小さな芽吹きを大切に育てる年です。" },
+    { text: "雲の切れ間　のぞく日差しは　弱くとも　歩み止めねば　光は増さん", yomi: "雲の切れ間の日差しは弱くても、歩みを止めなければ光は増します。" },
+    { text: "里山に　実る木の実は　小粒でも　集めし分だけ　冬を越ゆらん", yomi: "木の実は小粒でも、集めた分だけ冬を越えられます。" }
+  ],
+  "末吉": [
+    { text: "冬の空　雲は厚くも　その先に　春の兆しは　静かに眠る", yomi: "冬空の雲は厚くても、その先に春の兆しが静かに眠っています。" },
+    { text: "種を蒔き　芽の出る日まで　待つ心　焦らず守れば　花は咲くらん", yomi: "種を蒔いて芽吹きを待つ心。焦らず守れば花は咲くでしょう。" },
+    { text: "夜明け前　最も暗き　空なれど　東の端に　光は差しぬ", yomi: "夜明け前は最も暗いもの。それでも東の端に光は差しています。" }
+  ],
+  "凶": [
+    { text: "嵐吹く　海に小舟を　漕ぎ出せば　波に揉まれて　進み難しや", yomi: "嵐の海に小舟を漕ぎ出せば波に揉まれます。無理な出航は控えましょう。" },
+    { text: "霧深き　山道一人　歩くとき　足元確かめ　急ぐべからず", yomi: "霧深い山道を歩くときは、足元を確かめて急がないことです。" },
+    { text: "枯れ枝に　積もる雪の　重みかな　身をかがめてぞ　春を待つべし", yomi: "枯れ枝に積もる雪の重み。身をかがめて春を待ちましょう。" }
+  ],
+  "大凶": [
+    { text: "黒雲に　月は隠れて　闇深し　灯を守りて　夜明けを待てよ", yomi: "黒雲に月が隠れ闇は深い。灯を守って夜明けを待ちましょう。" },
+    { text: "荒波に　岩打つ音の　激しさよ　港に留まり　凪を待つべし", yomi: "荒波が岩を打つ音が激しい。港に留まり凪を待ちましょう。" },
+    { text: "冬枯れの　野に吹く風は　身に沁みて　根を張る力　試される年", yomi: "冬枯れの野に吹く風が身に沁みます。根を張る力が試される年です。" }
+  ]
+};
+
+/* ---------- 個別項目12種（tierごと） ---------- */
+var ITEMS = [
+  { key: "願望", good: ["叶う。思い切って進め", "叶う。時を待てば実る", "大きく叶う兆しあり"],
+    mid: ["半ば叶う。焦るな", "小さく叶う。欲張るな", "叶うが時間はかかる"],
+    bad: ["叶い難し。今は耐えよ", "願いは届かず。時期を待て", "無理を通せば裏目に出る"] },
+  { key: "待人", good: ["来る。良い知らせを携えて", "間もなく来る", "来る。心待ちにせよ"],
+    mid: ["遅れて来る", "来るが用件は小さい", "音信あり。返事を待て"],
+    bad: ["来ず。待ちぼうけ注意", "来ても話は進まない", "音信なし。当てにするな"] },
+  { key: "失物", good: ["出る。身近な所にある", "見つかる。探す場所を変えよ", "出る。人に聞けば早い"],
+    mid: ["出るが手間取る", "半ば諦めた頃に出る", "見つかるが傷んでいる"],
+    bad: ["出ず。諦めも肝心", "見つからず。探す時間を惜しめ", "出ても役に立たない"] },
+  { key: "旅行", good: ["吉。良い出会いあり", "行くべし。景色も人も良い", "吉。思い出深い旅になる"],
+    mid: ["近場なら吉", "無難。予定は詰め込むな", "行けるが天候に注意"],
+    bad: ["見合わせよ。災いあり", "行くなら用心深く", "延期が無難"] },
+  { key: "商売", good: ["大いに利あり", "売れる。攻めの姿勢で", "利あり。信用が増す"],
+    mid: ["小利あり。堅実に", "損はなし。欲を出すな", "じわりと上向く"],
+    bad: ["損あり。手出し無用", "売れず。在庫を抱えるな", "騙されぬよう注意"] },
+  { key: "学問", good: ["身につく。試験も吉", "努力が実る", "集中力が高まる年"],
+    mid: ["基礎固めに良い", "ゆっくり伸びる", "復習が効く"],
+    bad: ["集中を欠く。環境を整えよ", "結果は厳しい。基礎に戻れ", "油断が命取り"] },
+  { key: "争事", good: ["勝つ。正々堂々と", "有利。引くな", "勝ち目あり。証拠を固めよ"],
+    mid: ["引き分け。和解も手", "勝っても得は小さい", "長引く。落とし所を探れ"],
+    bad: ["負ける。避けるが勝ち", "不利。争うな", "勝っても恨みを買う"] },
+  { key: "恋愛", good: ["実る。素直な気持ちで", "良い縁あり", "心通い合う年"],
+    mid: ["ゆっくり育つ", "焦らなければ実る", "小さな進展あり"],
+    bad: ["すれ違い多し", "今は一人の時間が吉", "言葉に注意。誤解を招く"] },
+  { key: "縁談", good: ["まとまる。良い相手", "進展あり。周囲の後押しも", "吉。話を進めよ"],
+    mid: ["話はあるが急ぐな", "条件を見極めよ", "ゆっくり進む"],
+    bad: ["まとまらず。見送れ", "話に裏あり。用心せよ", "今は時期ではない"] },
+  { key: "転居", good: ["吉。良い住まいに出会う", "移るべし。運が開ける", "吉。環境が良くなる"],
+    mid: ["移れるが条件確認を", "急がなければ吉", "近場への移転が吉"],
+    bad: ["見合わせよ", "移れば苦労多し", "今の場所を守れ"] },
+  { key: "病気", good: ["軽い。すぐ治る", "健康な一年", "治る。養生を続けよ"],
+    mid: ["長引くが治る", "無理をしなければ大丈夫", "早めの受診が吉"],
+    bad: ["重くならぬよう養生せよ", "長引く。無理は禁物", "早めに医者へ"] },
+  { key: "方角", good: ["東と南が吉", "南東へ進め", "北東に幸いあり"],
+    mid: ["西が無難", "南が小さな吉", "北へは急ぐな"],
+    bad: ["北と西は凶。避けよ", "どの方角も慎重に", "東への移動は控えよ"] }
+];
+
+/* ---------- 連盟の占い ---------- */
+var ALLIANCE = [
+  { key: "連盟運", good: ["大吉。連盟が一丸となる年", "結束が強まり勢いづく", "仲間と笑って進める"],
+    mid: ["無難。声かけが鍵", "小さな協力が実を結ぶ", "平穏。油断だけ注意"],
+    bad: ["すれ違い注意。報連相を", "無理な攻めは控えよ", "守りを固める年"] },
+  { key: "戦争運", good: ["攻めて吉。勝利の年", "集結すれば勝てる", "作戦が冴え渡る"],
+    mid: ["互角。準備が勝敗を分ける", "守りは堅い。攻めは慎重に", "小競り合いは制する"],
+    bad: ["無謀な突撃は禁物", "兵を温存せよ", "撤退も立派な作戦"] },
+  { key: "ガチャ運", good: ["神引きの予感。回すなら今", "目当ての英雄が来る", "大当たりの気配あり"],
+    mid: ["ほどほど。深追い注意", "小当たりあり", "貯めてから回すが吉"],
+    bad: ["沼の気配。石を守れ", "回すな。運は貯金せよ", "爆死注意。天井を覚悟せよ"] },
+  { key: "資源運", good: ["豊作。倉庫が潤う", "採集が捗る年", "資源に困らない"],
+    mid: ["足りる。計画的に使え", "小さな余剰あり", "無駄遣いしなければ大丈夫"],
+    bad: ["枯渇注意。節約せよ", "略奪に用心", "備蓄を優先せよ"] },
+  { key: "英雄運", good: ["覚醒の年。主力が育つ", "新英雄との縁あり", "育成が大きく進む"],
+    mid: ["着実に育つ", "素材集めが効く", "一人の英雄を伸ばせ"],
+    bad: ["育成は停滞。素材を貯めよ", "無理な強化は控えよ", "今は守りの編成で"] }
+];
+
+var COLORS = [
+  { name: "朱色", css: "#c93a32" }, { name: "金色", css: "#d9a441" },
+  { name: "若草色", css: "#7fb069" }, { name: "空色", css: "#5aa9e6" },
+  { name: "藤色", css: "#9b7ec8" }, { name: "桜色", css: "#f4a7b9" },
+  { name: "紺色", css: "#2c3e6b" }, { name: "白", css: "#ffffff" },
+  { name: "橙色", css: "#f08c2e" }, { name: "翡翠色", css: "#2e9e7b" }
+];
+
+var KANJI_NUM = ["零","一","二","三","四","五","六","七","八","九"];
+function kanjiNum(n) {
+  if (n < 10) return KANJI_NUM[n];
+  var tens = Math.floor(n / 10), ones = n % 10;
+  return (tens > 1 ? KANJI_NUM[tens] : "") + "十" + (ones ? KANJI_NUM[ones] : "");
+}
+
+/* ---------- 結果生成（決定的） ---------- */
+function drawResult(rawName) {
+  var name = rawName.trim();
+  var rng = makeRng(hashName(name));
+  var roll = rng() * 100, acc = 0, luck = LUCKS[LUCKS.length - 1];
+  for (var i = 0; i < LUCKS.length; i++) {
+    acc += LUCKS[i].weight;
+    if (roll < acc) { luck = LUCKS[i]; break; }
+  }
+  var number = 1 + Math.floor(rng() * 100);
+  var waka = pick(rng, WAKA[luck.name]);
+  var items = ITEMS.map(function (it) { return { key: it.key, text: pick(rng, it[luck.tier]) }; });
+  var alliance = ALLIANCE.map(function (a) { return { key: a.key, text: pick(rng, a[luck.tier]) }; });
+  var color = pick(rng, COLORS);
+  return { name: name, luck: luck.name, tier: luck.tier, number: number,
+           waka: waka, items: items, alliance: alliance, color: color };
+}
+
+/* ---------- 表示 ---------- */
+var $ = function (id) { return document.getElementById(id); };
+var current = null;
+
+function render(r) {
+  current = r;
+  $("paperNum").textContent = "第" + kanjiNum(r.number) + "番";
+  var luckEl = $("paperLuck");
+  luckEl.textContent = r.luck;
+  luckEl.className = "luck" + (r.tier === "bad" ? " bad" : "");
+  $("paperWho").textContent = r.name + " さんの運勢";
+  $("waka").textContent = r.waka.text;
+  $("wakaYomi").textContent = r.waka.yomi;
+  $("items").innerHTML = r.items.map(function (it) {
+    return '<div class="item"><b>' + it.key + '</b>' + it.text + '</div>';
+  }).join("");
+  var rows = r.alliance.map(function (a) {
+    return '<div class="row"><b>' + a.key + '</b><span>' + a.text + '</span></div>';
+  }).join("");
+  rows += '<div class="row"><b>幸運の色</b><span><span class="color-dot" style="background:' +
+          r.color.css + '"></span>' + r.color.name + '</span></div>';
+  $("allianceRows").innerHTML = rows;
+  $("paper").classList.add("show");
+  $("paper").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function copyText(r) {
+  var lines = ["⛩️ ALAQ神社 年始おみくじ ⛩️",
+    r.name + " さん：第" + kanjiNum(r.number) + "番【" + r.luck + "】"];
+  r.alliance.forEach(function (a) { lines.push(a.key + "：" + a.text); });
+  lines.push("幸運の色：" + r.color.name);
+  return lines.join("\n");
+}
+
+$("drawBtn").addEventListener("click", function () {
+  var name = $("nameInput").value.trim();
+  if (!name) { $("nameInput").focus(); $("toast").textContent = ""; alert("ゲーム内名前を入れてください"); return; }
+  var r = drawResult(name);
+  $("drawBtn").disabled = true;
+  $("paper").classList.remove("show");
+  var stage = $("stage"), wrap = $("tubeWrap"), stick = $("stick");
+  stage.classList.add("show");
+  stick.classList.remove("rise");
+  $("stickNum").textContent = "";
+  $("stageText").textContent = "カラカラカラ…";
+  wrap.classList.remove("shaking");
+  void wrap.offsetWidth;
+  wrap.classList.add("shaking");
+  setTimeout(function () {
+    $("stickNum").textContent = "第" + kanjiNum(r.number) + "番";
+    stick.classList.add("rise");
+    $("stageText").textContent = "第" + kanjiNum(r.number) + "番が出ました";
+  }, 1750);
+  setTimeout(function () {
+    stage.classList.remove("show");
+    wrap.classList.remove("shaking");
+    $("drawBtn").disabled = false;
+    try { localStorage.setItem("renmei-omikuji", JSON.stringify({ name: r.name })); } catch (e) {}
+    render(r);
+  }, 3200);
+});
+
+$("nameInput").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") $("drawBtn").click();
+});
+
+$("copyBtn").addEventListener("click", function () {
+  if (!current) return;
+  var text = copyText(current);
+  function done() { $("toast").textContent = "コピーしました。連盟チャットに貼ってください。"; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+  } else { fallback(); }
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch (e) { $("toast").textContent = text; }
+    document.body.removeChild(ta);
+  }
+});
+
+/* 再訪時: 前回の名前の結果を表示 */
+(function restore() {
+  try {
+    var saved = JSON.parse(localStorage.getItem("renmei-omikuji") || "null");
+    if (saved && saved.name) {
+      $("nameInput").value = saved.name;
+      render(drawResult(saved.name));
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
